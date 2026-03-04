@@ -1,1 +1,10 @@
+.venv/
+.venv-qlora/
+__pycache__/
+*.pyc
 repos/
+models/
+output/
+temp/
+data/qlora/raw/
+data/qlora/sft/
