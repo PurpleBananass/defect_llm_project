@@ -8,3 +8,7 @@ output/
 temp/
 data/qlora/raw/
 data/qlora/sft/
+
+# Large datasets
+data/qlora/raw/*.jsonl
+data/qlora/sft/*/*.jsonl
