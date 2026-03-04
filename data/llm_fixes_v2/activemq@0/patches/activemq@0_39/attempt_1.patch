@@ -1,0 +1,1287 @@
+--- a/activemq-core/src/main/java/org/apache/activemq/ActiveMQConnection.java
++++ b/activemq-core/src/main/java/org/apache/activemq/ActiveMQConnection.java
+@@ -1,3 +1,4 @@
++```java
+ /**
+  * Licensed to the Apache Software Foundation (ASF) under one or more
+  * contributor license agreements.  See the NOTICE file distributed with
+@@ -107,9 +108,9 @@
+     private static final Log LOG = LogFactory.getLog(ActiveMQConnection.class);
+     private static final IdGenerator CONNECTION_ID_GENERATOR = new IdGenerator();
+ 
+-    public final ConcurrentHashMap<ActiveMQTempDestination, ActiveMQTempDestination> activeTempDestinations = new ConcurrentHashMap<ActiveMQTempDestination, ActiveMQTempDestination>();
+-
+-    protected boolean dispatchAsync=true;
++    public final ConcurrentHashMap<ActiveMQTempDestination, ActiveMQTempDestination> activeTempDestinations = new ConcurrentHashMap<>();
++
++    protected boolean dispatchAsync = true;
+     protected boolean alwaysSessionAsync = true;
+ 
+     private TaskRunnerFactory sessionTaskRunner = new TaskRunnerFactory("ActiveMQ Session Task", ThreadPriorities.INBOUND_CLIENT_SESSION, false, 1000);
+@@ -142,7 +143,7 @@
+     private int closeTimeout = 15000;
+     private boolean watchTopicAdvisories = true;
+     private long warnAboutUnstartedConnectionTimeout = 500L;
+-    private int sendTimeout =0;
++    private int sendTimeout = 0;
+ 
+     private final Transport transport;
+     private final IdGenerator clientIdGenerator;
+@@ -153,15 +154,15 @@
+     private final AtomicBoolean closing = new AtomicBoolean(false);
+     private final AtomicBoolean closed = new AtomicBoolean(false);
+     private final AtomicBoolean transportFailed = new AtomicBoolean(false);
+-    private final CopyOnWriteArrayList<ActiveMQSession> sessions = new CopyOnWriteArrayList<ActiveMQSession>();
+-    private final CopyOnWriteArrayList<ActiveMQConnectionConsumer> connectionConsumers = new CopyOnWriteArrayList<ActiveMQConnectionConsumer>();
+-    private final CopyOnWriteArrayList<ActiveMQInputStream> inputStreams = new CopyOnWriteArrayList<ActiveMQInputStream>();
+-    private final CopyOnWriteArrayList<ActiveMQOutputStream> outputStreams = new CopyOnWriteArrayList<ActiveMQOutputStream>();
+-    private final CopyOnWriteArrayList<TransportListener> transportListeners = new CopyOnWriteArrayList<TransportListener>();
++    private final CopyOnWriteArrayList<ActiveMQSession> sessions = new CopyOnWriteArrayList<>();
++    private final CopyOnWriteArrayList<ActiveMQConnectionConsumer> connectionConsumers = new CopyOnWriteArrayList<>();
++    private final CopyOnWriteArrayList<ActiveMQInputStream> inputStreams = new CopyOnWriteArrayList<>();
++    private final CopyOnWriteArrayList<ActiveMQOutputStream> outputStreams = new CopyOnWriteArrayList<>();
++    private final CopyOnWriteArrayList<TransportListener> transportListeners = new CopyOnWriteArrayList<>();
+ 
+     // Maps ConsumerIds to ActiveMQConsumer objects
+-    private final ConcurrentHashMap<ConsumerId, ActiveMQDispatcher> dispatchers = new ConcurrentHashMap<ConsumerId, ActiveMQDispatcher>();
+-    private final ConcurrentHashMap<ProducerId, ActiveMQMessageProducer> producers = new ConcurrentHashMap<ProducerId, ActiveMQMessageProducer>();
++    private final ConcurrentHashMap<ConsumerId, ActiveMQDispatcher> dispatchers = new ConcurrentHashMap<>();
++    private final ConcurrentHashMap<ProducerId, ActiveMQMessageProducer> producers = new ConcurrentHashMap<>();
+     private final LongSequenceGenerator sessionIdGenerator = new LongSequenceGenerator();
+     private final SessionId connectionSessionId;
+     private final LongSequenceGenerator consumerIdGenerator = new LongSequenceGenerator();
+@@ -197,7 +198,7 @@
+ 
+         // Configure a single threaded executor who's core thread can timeout if
+         // idle
+-        asyncConnectionThread = new ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), new ThreadFactory() {
++        asyncConnectionThread = new ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), new ThreadFactory() {
+             public Thread newThread(Runnable r) {
+                 Thread thread = new Thread(r, "ActiveMQ Connection Worker: " + transport);
+                 thread.setDaemon(true);
+@@ -234,7 +235,7 @@
+      */
+     public static ActiveMQConnection makeConnection() throws JMSException {
+         ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory();
+-        return (ActiveMQConnection)factory.createConnection();
++        return (ActiveMQConnection) factory.createConnection();
+     }
+ 
+     /**
+@@ -246,7 +247,7 @@
+      */
+     public static ActiveMQConnection makeConnection(String uri) throws JMSException, URISyntaxException {
+         ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(uri);
+-        return (ActiveMQConnection)factory.createConnection();
++        return (ActiveMQConnection) factory.createConnection();
+     }
+ 
+     /**
+@@ -260,7 +261,7 @@
+      */
+     public static ActiveMQConnection makeConnection(String user, String password, String uri) throws JMSException, URISyntaxException {
+         ActiveMQConnectionFactory factory = new ActiveMQConnectionFactory(user, password, new URI(uri));
+-        return (ActiveMQConnection)factory.createConnection();
++        return (ActiveMQConnection) factory.createConnection();
+     }
+ 
+     /**
+@@ -455,8 +456,7 @@
+         checkClosedOrFailed();
+         ensureConnectionInfoSent();
+         if (started.compareAndSet(false, true)) {
+-            for (Iterator<ActiveMQSession> i = sessions.iterator(); i.hasNext();) {
+-                ActiveMQSession session = i.next();
++            for (ActiveMQSession session : sessions) {
+                 session.start();
+             }
+         }
+@@ -496,8 +496,7 @@
+     public void stop() throws JMSException {
+         checkClosedOrFailed();
+         if (started.compareAndSet(true, false)) {
+-            for (Iterator<ActiveMQSession> i = sessions.iterator(); i.hasNext();) {
+-                ActiveMQSession s = i.next();
++            for (ActiveMQSession s : sessions) {
+                 s.stop();
+             }
+         }
+@@ -564,20 +563,16 @@
+                         advisoryConsumer = null;
+                     }
+ 
+-                    for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-                        ActiveMQSession s = i.next();
++                    for (ActiveMQSession s : this.sessions) {
+                         s.dispose();
+                     }
+-                    for (Iterator<ActiveMQConnectionConsumer> i = this.connectionConsumers.iterator(); i.hasNext();) {
+-                        ActiveMQConnectionConsumer c = i.next();
++                    for (ActiveMQConnectionConsumer c : this.connectionConsumers) {
+                         c.dispose();
+                     }
+-                    for (Iterator<ActiveMQInputStream> i = this.inputStreams.iterator(); i.hasNext();) {
+-                        ActiveMQInputStream c = i.next();
++                    for (ActiveMQInputStream c : this.inputStreams) {
+                         c.dispose();
+                     }
+-                    for (Iterator<ActiveMQOutputStream> i = this.outputStreams.iterator(); i.hasNext();) {
+-                        ActiveMQOutputStream c = i.next();
++                    for (ActiveMQOutputStream c : this.outputStreams) {
+                         c.dispose();
+                     }
+ 
+@@ -699,7 +694,7 @@
+ 
+         // Allows the options on the destination to configure the consumerInfo
+         if (info.getDestination().getOptions() != null) {
+-            Map<String, String> options = new HashMap<String, String>(info.getDestination().getOptions());
++            Map<String, String> options = new HashMap<>(info.getDestination().getOptions());
+             IntrospectionSupport.setProperties(this.info, options, "consumer.");
+         }
+ 
+@@ -968,1143 +963,4 @@
+     /**
+      * Remove a ConnectionConsumer
+      * 
+-     * @param connectionConsumer
+-     */
+-    protected void removeConnectionConsumer(ActiveMQConnectionConsumer connectionConsumer) {
+-        this.connectionConsumers.remove(connectionConsumer);
+-        this.removeDispatcher(connectionConsumer);
+-    }
+-
+-    /**
+-     * Creates a <CODE>TopicSession</CODE> object.
+-     * 
+-     * @param transacted indicates whether the session is transacted
+-     * @param acknowledgeMode indicates whether the consumer or the client will
+-     *                acknowledge any messages it receives; ignored if the
+-     *                session is transacted. Legal values are
+-     *                <code>Session.AUTO_ACKNOWLEDGE</code>,
+-     *                <code>Session.CLIENT_ACKNOWLEDGE</code>, and
+-     *                <code>Session.DUPS_OK_ACKNOWLEDGE</code>.
+-     * @return a newly created topic session
+-     * @throws JMSException if the <CODE>TopicConnection</CODE> object fails
+-     *                 to create a session due to some internal error or lack of
+-     *                 support for the specific transaction and acknowledgement
+-     *                 mode.
+-     * @see Session#AUTO_ACKNOWLEDGE
+-     * @see Session#CLIENT_ACKNOWLEDGE
+-     * @see Session#DUPS_OK_ACKNOWLEDGE
+-     */
+-    public TopicSession createTopicSession(boolean transacted, int acknowledgeMode) throws JMSException {
+-        return new ActiveMQTopicSession((ActiveMQSession)createSession(transacted, acknowledgeMode));
+-    }
+-
+-    /**
+-     * Creates a connection consumer for this connection (optional operation).
+-     * This is an expert facility not used by regular JMS clients.
+-     * 
+-     * @param topic the topic to access
+-     * @param messageSelector only messages with properties matching the message
+-     *                selector expression are delivered. A value of null or an
+-     *                empty string indicates that there is no message selector
+-     *                for the message consumer.
+-     * @param sessionPool the server session pool to associate with this
+-     *                connection consumer
+-     * @param maxMessages the maximum number of messages that can be assigned to
+-     *                a server session at one time
+-     * @return the connection consumer
+-     * @throws JMSException if the <CODE>TopicConnection</CODE> object fails
+-     *                 to create a connection consumer due to some internal
+-     *                 error or invalid arguments for <CODE>sessionPool</CODE>
+-     *                 and <CODE>messageSelector</CODE>.
+-     * @throws javax.jms.InvalidDestinationException if an invalid topic is
+-     *                 specified.
+-     * @throws javax.jms.InvalidSelectorException if the message selector is
+-     *                 invalid.
+-     * @see javax.jms.ConnectionConsumer
+-     */
+-    public ConnectionConsumer createConnectionConsumer(Topic topic, String messageSelector, ServerSessionPool sessionPool, int maxMessages) throws JMSException {
+-        return createConnectionConsumer(topic, messageSelector, sessionPool, maxMessages, false);
+-    }
+-
+-    /**
+-     * Creates a connection consumer for this connection (optional operation).
+-     * This is an expert facility not used by regular JMS clients.
+-     * 
+-     * @param queue the queue to access
+-     * @param messageSelector only messages with properties matching the message
+-     *                selector expression are delivered. A value of null or an
+-     *                empty string indicates that there is no message selector
+-     *                for the message consumer.
+-     * @param sessionPool the server session pool to associate with this
+-     *                connection consumer
+-     * @param maxMessages the maximum number of messages that can be assigned to
+-     *                a server session at one time
+-     * @return the connection consumer
+-     * @throws JMSException if the <CODE>QueueConnection</CODE> object fails
+-     *                 to create a connection consumer due to some internal
+-     *                 error or invalid arguments for <CODE>sessionPool</CODE>
+-     *                 and <CODE>messageSelector</CODE>.
+-     * @throws javax.jms.InvalidDestinationException if an invalid queue is
+-     *                 specified.
+-     * @throws javax.jms.InvalidSelectorException if the message selector is
+-     *                 invalid.
+-     * @see javax.jms.ConnectionConsumer
+-     */
+-    public ConnectionConsumer createConnectionConsumer(Queue queue, String messageSelector, ServerSessionPool sessionPool, int maxMessages) throws JMSException {
+-        return createConnectionConsumer(queue, messageSelector, sessionPool, maxMessages, false);
+-    }
+-
+-    /**
+-     * Creates a connection consumer for this connection (optional operation).
+-     * This is an expert facility not used by regular JMS clients.
+-     * 
+-     * @param destination the destination to access
+-     * @param messageSelector only messages with properties matching the message
+-     *                selector expression are delivered. A value of null or an
+-     *                empty string indicates that there is no message selector
+-     *                for the message consumer.
+-     * @param sessionPool the server session pool to associate with this
+-     *                connection consumer
+-     * @param maxMessages the maximum number of messages that can be assigned to
+-     *                a server session at one time
+-     * @return the connection consumer
+-     * @throws JMSException if the <CODE>Connection</CODE> object fails to
+-     *                 create a connection consumer due to some internal error
+-     *                 or invalid arguments for <CODE>sessionPool</CODE> and
+-     *                 <CODE>messageSelector</CODE>.
+-     * @throws javax.jms.InvalidDestinationException if an invalid destination
+-     *                 is specified.
+-     * @throws javax.jms.InvalidSelectorException if the message selector is
+-     *                 invalid.
+-     * @see javax.jms.ConnectionConsumer
+-     * @since 1.1
+-     */
+-    public ConnectionConsumer createConnectionConsumer(Destination destination, String messageSelector, ServerSessionPool sessionPool, int maxMessages) throws JMSException {
+-        return createConnectionConsumer(destination, messageSelector, sessionPool, maxMessages, false);
+-    }
+-
+-    public ConnectionConsumer createConnectionConsumer(Destination destination, String messageSelector, ServerSessionPool sessionPool, int maxMessages, boolean noLocal)
+-        throws JMSException {
+-
+-        checkClosedOrFailed();
+-        ensureConnectionInfoSent();
+-
+-        ConsumerId consumerId = createConsumerId();
+-        ConsumerInfo info = new ConsumerInfo(consumerId);
+-        info.setDestination(ActiveMQMessageTransformation.transformDestination(destination));
+-        info.setSelector(messageSelector);
+-        info.setPrefetchSize(maxMessages);
+-        info.setNoLocal(noLocal);
+-        info.setDispatchAsync(isDispatchAsync());
+-
+-        // Allows the options on the destination to configure the consumerInfo
+-        if (info.getDestination().getOptions() != null) {
+-            Map<String, String> options = new HashMap<String, String>(info.getDestination().getOptions());
+-            IntrospectionSupport.setProperties(info, options, "consumer.");
+-        }
+-
+-        return new ActiveMQConnectionConsumer(this, sessionPool, info);
+-    }
+-
+-    /**
+-     * @return
+-     */
+-    private ConsumerId createConsumerId() {
+-        return new ConsumerId(connectionSessionId, consumerIdGenerator.getNextSequenceId());
+-    }
+-
+-    /**
+-     * @return
+-     */
+-    private ProducerId createProducerId() {
+-        return new ProducerId(connectionSessionId, producerIdGenerator.getNextSequenceId());
+-    }
+-
+-    /**
+-     * Creates a <CODE>QueueSession</CODE> object.
+-     * 
+-     * @param transacted indicates whether the session is transacted
+-     * @param acknowledgeMode indicates whether the consumer or the client will
+-     *                acknowledge any messages it receives; ignored if the
+-     *                session is transacted. Legal values are
+-     *                <code>Session.AUTO_ACKNOWLEDGE</code>,
+-     *                <code>Session.CLIENT_ACKNOWLEDGE</code>, and
+-     *                <code>Session.DUPS_OK_ACKNOWLEDGE</code>.
+-     * @return a newly created queue session
+-     * @throws JMSException if the <CODE>QueueConnection</CODE> object fails
+-     *                 to create a session due to some internal error or lack of
+-     *                 support for the specific transaction and acknowledgement
+-     *                 mode.
+-     * @see Session#AUTO_ACKNOWLEDGE
+-     * @see Session#CLIENT_ACKNOWLEDGE
+-     * @see Session#DUPS_OK_ACKNOWLEDGE
+-     */
+-    public QueueSession createQueueSession(boolean transacted, int acknowledgeMode) throws JMSException {
+-        return new ActiveMQQueueSession((ActiveMQSession)createSession(transacted, acknowledgeMode));
+-    }
+-
+-    /**
+-     * Ensures that the clientID was manually specified and not auto-generated.
+-     * If the clientID was not specified this method will throw an exception.
+-     * This method is used to ensure that the clientID + durableSubscriber name
+-     * are used correctly.
+-     * 
+-     * @throws JMSException
+-     */
+-    public void checkClientIDWasManuallySpecified() throws JMSException {
+-        if (!userSpecifiedClientID) {
+-            throw new JMSException("You cannot create a durable subscriber without specifying a unique clientID on a Connection");
+-        }
+-    }
+-
+-    /**
+-     * send a Packet through the Connection - for internal use only
+-     * 
+-     * @param command
+-     * @throws JMSException
+-     */
+-    public void asyncSendPacket(Command command) throws JMSException {
+-        if (isClosed()) {
+-            throw new ConnectionClosedException();
+-        } else {
+-            doAsyncSendPacket(command);
+-        }
+-    }
+-
+-	private void doAsyncSendPacket(Command command) throws JMSException {
+-		try {
+-		    this.transport.oneway(command);
+-		} catch (IOException e) {
+-		    throw JMSExceptionSupport.create(e);
+-		}
+-	}
+-
+-    /**
+-     * Send a packet through a Connection - for internal use only
+-     * 
+-     * @param command
+-     * @return
+-     * @throws JMSException
+-     */
+-    public Response syncSendPacket(Command command) throws JMSException {
+-        if (isClosed()) {
+-            throw new ConnectionClosedException();
+-        } else {
+-
+-            try {
+-                Response response = (Response)this.transport.request(command);
+-                if (response.isException()) {
+-                    ExceptionResponse er = (ExceptionResponse)response;
+-                    if (er.getException() instanceof JMSException) {
+-                        throw (JMSException)er.getException();
+-                    } else {
+-                        throw JMSExceptionSupport.create(er.getException());
+-                    }
+-                }
+-                return response;
+-            } catch (IOException e) {
+-                throw JMSExceptionSupport.create(e);
+-            }
+-        }
+-    }
+-
+-    /**
+-     * Send a packet through a Connection - for internal use only
+-     * 
+-     * @param command
+-     * @return
+-     * @throws JMSException
+-     */
+-    public Response syncSendPacket(Command command, int timeout) throws JMSException {
+-        if (isClosed() || closing.get()) {
+-            throw new ConnectionClosedException();
+-        } else {
+-            return doSyncSendPacket(command, timeout);
+-        }
+-    }
+-
+-	private Response doSyncSendPacket(Command command, int timeout)
+-			throws JMSException {
+-		try {
+-		    Response response = (Response)this.transport.request(command, timeout);
+-		    if (response != null && response.isException()) {
+-		        ExceptionResponse er = (ExceptionResponse)response;
+-		        if (er.getException() instanceof JMSException) {
+-		            throw (JMSException)er.getException();
+-		        } else {
+-		            throw JMSExceptionSupport.create(er.getException());
+-		        }
+-		    }
+-		    return response;
+-		} catch (IOException e) {
+-		    throw JMSExceptionSupport.create(e);
+-		}
+-	}
+-
+-    /**
+-     * @return statistics for this Connection
+-     */
+-    public StatsImpl getStats() {
+-        return stats;
+-    }
+-
+-    /**
+-     * simply throws an exception if the Connection is already closed or the
+-     * Transport has failed
+-     * 
+-     * @throws JMSException
+-     */
+-    protected synchronized void checkClosedOrFailed() throws JMSException {
+-        checkClosed();
+-        if (transportFailed.get()) {
+-            throw new ConnectionFailedException(firstFailureError);
+-        }
+-    }
+-
+-    /**
+-     * simply throws an exception if the Connection is already closed
+-     * 
+-     * @throws JMSException
+-     */
+-    protected synchronized void checkClosed() throws JMSException {
+-        if (closed.get()) {
+-            throw new ConnectionClosedException();
+-        }
+-    }
+-
+-    /**
+-     * Send the ConnectionInfo to the Broker
+-     * 
+-     * @throws JMSException
+-     */
+-    protected synchronized void ensureConnectionInfoSent() throws JMSException {
+-        // Can we skip sending the ConnectionInfo packet??
+-        if (isConnectionInfoSentToBroker || closed.get()) {
+-            return;
+-        }
+-
+-        if (info.getClientId() == null || info.getClientId().trim().length() == 0) {
+-            info.setClientId(clientIdGenerator.generateId());
+-        }
+-        syncSendPacket(info);
+-
+-        this.isConnectionInfoSentToBroker = true;
+-        // Add a temp destination advisory consumer so that
+-        // We know what the valid temporary destinations are on the
+-        // broker without having to do an RPC to the broker.
+-
+-        ConsumerId consumerId = new ConsumerId(new SessionId(info.getConnectionId(), -1), consumerIdGenerator.getNextSequenceId());
+-        if (watchTopicAdvisories) {
+-            advisoryConsumer = new AdvisoryConsumer(this, consumerId);
+-        }
+-    }
+-
+-    public synchronized boolean isWatchTopicAdvisories() {
+-        return watchTopicAdvisories;
+-    }
+-
+-    public synchronized void setWatchTopicAdvisories(boolean watchTopicAdvisories) {
+-        this.watchTopicAdvisories = watchTopicAdvisories;
+-    }
+-
+-    /**
+-     * @return Returns the useAsyncSend.
+-     */
+-    public boolean isUseAsyncSend() {
+-        return useAsyncSend;
+-    }
+-
+-    /**
+-     * Forces the use of <a
+-     * href="http://activemq.apache.org/async-sends.html">Async Sends</a> which
+-     * adds a massive performance boost; but means that the send() method will
+-     * return immediately whether the message has been sent or not which could
+-     * lead to message loss.
+-     */
+-    public void setUseAsyncSend(boolean useAsyncSend) {
+-        this.useAsyncSend = useAsyncSend;
+-    }
+-
+-    /**
+-     * @return true if always sync send messages
+-     */
+-    public boolean isAlwaysSyncSend() {
+-        return this.alwaysSyncSend;
+-    }
+-
+-    /**
+-     * Set true if always require messages to be sync sent
+-     * 
+-     * @param alwaysSyncSend
+-     */
+-    public void setAlwaysSyncSend(boolean alwaysSyncSend) {
+-        this.alwaysSyncSend = alwaysSyncSend;
+-    }
+-
+-    /**
+-     * Cleans up this connection so that it's state is as if the connection was
+-     * just created. This allows the Resource Adapter to clean up a connection
+-     * so that it can be reused without having to close and recreate the
+-     * connection.
+-     */
+-    public void cleanup() throws JMSException {
+-
+-        if (advisoryConsumer != null) {
+-            advisoryConsumer.dispose();
+-            advisoryConsumer = null;
+-        }
+-
+-        for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-            ActiveMQSession s = i.next();
+-            s.dispose();
+-        }
+-        for (Iterator<ActiveMQConnectionConsumer> i = this.connectionConsumers.iterator(); i.hasNext();) {
+-            ActiveMQConnectionConsumer c = i.next();
+-            c.dispose();
+-        }
+-        for (Iterator<ActiveMQInputStream> i = this.inputStreams.iterator(); i.hasNext();) {
+-            ActiveMQInputStream c = i.next();
+-            c.dispose();
+-        }
+-        for (Iterator<ActiveMQOutputStream> i = this.outputStreams.iterator(); i.hasNext();) {
+-            ActiveMQOutputStream c = i.next();
+-            c.dispose();
+-        }
+-
+-        if (isConnectionInfoSentToBroker) {
+-            if (!transportFailed.get() && !closing.get()) {
+-                asyncSendPacket(info.createRemoveCommand());
+-            }
+-            isConnectionInfoSentToBroker = false;
+-        }
+-        if (userSpecifiedClientID) {
+-            info.setClientId(null);
+-            userSpecifiedClientID = false;
+-        }
+-        clientIDSet = false;
+-
+-        started.set(false);
+-    }
+-
+-    /**
+-     * Changes the associated username/password that is associated with this
+-     * connection. If the connection has been used, you must called cleanup()
+-     * before calling this method.
+-     * 
+-     * @throws IllegalStateException if the connection is in used.
+-     */
+-    public void changeUserInfo(String userName, String password) throws JMSException {
+-        if (isConnectionInfoSentToBroker) {
+-            throw new IllegalStateException("changeUserInfo used Connection is not allowed");
+-        }
+-        this.info.setUserName(userName);
+-        this.info.setPassword(password);
+-    }
+-
+-    /**
+-     * @return Returns the resourceManagerId.
+-     * @throws JMSException
+-     */
+-    public String getResourceManagerId() throws JMSException {
+-        waitForBrokerInfo();
+-        if (brokerInfo == null) {
+-            throw new JMSException("Connection failed before Broker info was received.");
+-        }
+-        return brokerInfo.getBrokerId().getValue();
+-    }
+-
+-    /**
+-     * Returns the broker name if one is available or null if one is not
+-     * available yet.
+-     */
+-    public String getBrokerName() {
+-        try {
+-            brokerInfoReceived.await(5, TimeUnit.SECONDS);
+-            if (brokerInfo == null) {
+-                return null;
+-            }
+-            return brokerInfo.getBrokerName();
+-        } catch (InterruptedException e) {
+-            Thread.currentThread().interrupt();
+-            return null;
+-        }
+-    }
+-
+-    /**
+-     * Returns the broker information if it is available or null if it is not
+-     * available yet.
+-     */
+-    public BrokerInfo getBrokerInfo() {
+-        return brokerInfo;
+-    }
+-
+-    /**
+-     * @return Returns the RedeliveryPolicy.
+-     * @throws JMSException
+-     */
+-    public RedeliveryPolicy getRedeliveryPolicy() throws JMSException {
+-        return redeliveryPolicy;
+-    }
+-
+-    /**
+-     * Sets the redelivery policy to be used when messages are rolled back
+-     */
+-    public void setRedeliveryPolicy(RedeliveryPolicy redeliveryPolicy) {
+-        this.redeliveryPolicy = redeliveryPolicy;
+-    }
+-
+-    public BlobTransferPolicy getBlobTransferPolicy() {
+-        if (blobTransferPolicy == null) {
+-            blobTransferPolicy = createBlobTransferPolicy();
+-        }
+-        return blobTransferPolicy;
+-    }
+-
+-    /**
+-     * Sets the policy used to describe how out-of-band BLOBs (Binary Large
+-     * OBjects) are transferred from producers to brokers to consumers
+-     */
+-    public void setBlobTransferPolicy(BlobTransferPolicy blobTransferPolicy) {
+-        this.blobTransferPolicy = blobTransferPolicy;
+-    }
+-
+-    /**
+-     * @return Returns the alwaysSessionAsync.
+-     */
+-    public boolean isAlwaysSessionAsync() {
+-        return alwaysSessionAsync;
+-    }
+-
+-    /**
+-     * If this flag is set then a separate thread is not used for dispatching
+-     * messages for each Session in the Connection. However, a separate thread
+-     * is always used if there is more than one session, or the session isn't in
+-     * auto acknowledge or duplicates ok mode
+-     */
+-    public void setAlwaysSessionAsync(boolean alwaysSessionAsync) {
+-        this.alwaysSessionAsync = alwaysSessionAsync;
+-    }
+-
+-    /**
+-     * @return Returns the optimizeAcknowledge.
+-     */
+-    public boolean isOptimizeAcknowledge() {
+-        return optimizeAcknowledge;
+-    }
+-
+-    /**
+-     * Enables an optimised acknowledgement mode where messages are acknowledged
+-     * in batches rather than individually
+-     * 
+-     * @param optimizeAcknowledge The optimizeAcknowledge to set.
+-     */
+-    public void setOptimizeAcknowledge(boolean optimizeAcknowledge) {
+-        this.optimizeAcknowledge = optimizeAcknowledge;
+-    }
+-
+-    public long getWarnAboutUnstartedConnectionTimeout() {
+-        return warnAboutUnstartedConnectionTimeout;
+-    }
+-
+-    /**
+-     * Enables the timeout from a connection creation to when a warning is
+-     * generated if the connection is not properly started via {@link #start()}
+-     * and a message is received by a consumer. It is a very common gotcha to
+-     * forget to <a
+-     * href="http://activemq.apache.org/i-am-not-receiving-any-messages-what-is-wrong.html">start
+-     * the connection</a> so this option makes the default case to create a
+-     * warning if the user forgets. To disable the warning just set the value to <
+-     * 0 (say -1).
+-     */
+-    public void setWarnAboutUnstartedConnectionTimeout(long warnAboutUnstartedConnectionTimeout) {
+-        this.warnAboutUnstartedConnectionTimeout = warnAboutUnstartedConnectionTimeout;
+-    }
+-    
+-    /**
+-     * @return the sendTimeout
+-     */
+-    public int getSendTimeout() {
+-        return sendTimeout;
+-    }
+-
+-    /**
+-     * @param sendTimeout the sendTimeout to set
+-     */
+-    public void setSendTimeout(int sendTimeout) {
+-        this.sendTimeout = sendTimeout;
+-    }
+-
+-
+-    /**
+-     * Returns the time this connection was created
+-     */
+-    public long getTimeCreated() {
+-        return timeCreated;
+-    }
+-
+-    private void waitForBrokerInfo() throws JMSException {
+-        try {
+-            brokerInfoReceived.await();
+-        } catch (InterruptedException e) {
+-            Thread.currentThread().interrupt();
+-            throw JMSExceptionSupport.create(e);
+-        }
+-    }
+-
+-    // Package protected so that it can be used in unit tests
+-    public Transport getTransport() {
+-        return transport;
+-    }
+-
+-    public void addProducer(ProducerId producerId, ActiveMQMessageProducer producer) {
+-        producers.put(producerId, producer);
+-    }
+-
+-    public void removeProducer(ProducerId producerId) {
+-        producers.remove(producerId);
+-    }
+-
+-    public void addDispatcher(ConsumerId consumerId, ActiveMQDispatcher dispatcher) {
+-        dispatchers.put(consumerId, dispatcher);
+-    }
+-
+-    public void removeDispatcher(ConsumerId consumerId) {
+-        dispatchers.remove(consumerId);
+-    }
+-
+-    /**
+-     * @param o - the command to consume
+-     */
+-    public void onCommand(final Object o) {
+-        final Command command = (Command)o;
+-        if (!closed.get() && command != null) {
+-            try {
+-                command.visit(new CommandVisitorAdapter() {
+-                    @Override
+-                    public Response processMessageDispatch(MessageDispatch md) throws Exception {
+-                        ActiveMQDispatcher dispatcher = dispatchers.get(md.getConsumerId());
+-                        if (dispatcher != null) {
+-                            // Copy in case a embedded broker is dispatching via
+-                            // vm://
+-                            // md.getMessage() == null to signal end of queue
+-                            // browse.
+-                            Message msg = md.getMessage();
+-                            if (msg != null) {
+-                                msg = msg.copy();
+-                                msg.setReadOnlyBody(true);
+-                                msg.setReadOnlyProperties(true);
+-                                msg.setRedeliveryCounter(md.getRedeliveryCounter());
+-                                msg.setConnection(ActiveMQConnection.this);
+-                                md.setMessage(msg);
+-                            }
+-                            dispatcher.dispatch(md);
+-                        }
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processProducerAck(ProducerAck pa) throws Exception {
+-                        if (pa != null && pa.getProducerId() != null) {
+-                            ActiveMQMessageProducer producer = producers.get(pa.getProducerId());
+-                            if (producer != null) {
+-                                producer.onProducerAck(pa);
+-                            }
+-                        }
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processBrokerInfo(BrokerInfo info) throws Exception {
+-                        brokerInfo = info;
+-                        brokerInfoReceived.countDown();
+-                        optimizeAcknowledge &= !brokerInfo.isFaultTolerantConfiguration();
+-                        getBlobTransferPolicy().setBrokerUploadUrl(info.getBrokerUploadUrl());
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processConnectionError(final ConnectionError error) throws Exception {
+-                        asyncConnectionThread.execute(new Runnable() {
+-                            public void run() {
+-                                onAsyncException(error.getException());
+-                            }
+-                        });
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processControlCommand(ControlCommand command) throws Exception {
+-                        onControlCommand(command);
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processConnectionControl(ConnectionControl control) throws Exception {
+-                        onConnectionControl((ConnectionControl)command);
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processConsumerControl(ConsumerControl control) throws Exception {
+-                        onConsumerControl((ConsumerControl)command);
+-                        return null;
+-                    }
+-
+-                    @Override
+-                    public Response processWireFormat(WireFormatInfo info) throws Exception {
+-                        onWireFormatInfo((WireFormatInfo)command);
+-                        return null;
+-                    }
+-                });
+-            } catch (Exception e) {
+-                onAsyncException(e);
+-            }
+-
+-        }
+-        for (Iterator<TransportListener> iter = transportListeners.iterator(); iter.hasNext();) {
+-            TransportListener listener = iter.next();
+-            listener.onCommand(command);
+-        }
+-    }
+-
+-    protected void onWireFormatInfo(WireFormatInfo info) {
+-        protocolVersion.set(info.getVersion());
+-    }
+-
+-    /**
+-     * Used for handling async exceptions
+-     * 
+-     * @param error
+-     */
+-    public void onAsyncException(Throwable error) {
+-        if (!closed.get() && !closing.get()) {
+-            if (this.exceptionListener != null) {
+-
+-                if (!(error instanceof JMSException)) {
+-                    error = JMSExceptionSupport.create(error);
+-                }
+-                final JMSException e = (JMSException)error;
+-
+-                asyncConnectionThread.execute(new Runnable() {
+-                    public void run() {
+-                        ActiveMQConnection.this.exceptionListener.onException(e);
+-                    }
+-                });
+-
+-            } else {
+-                LOG.debug("Async exception with no exception listener: " + error, error);
+-            }
+-        }
+-    }
+-
+-    public void onException(final IOException error) {
+-		onAsyncException(error);
+-		if (!closing.get() && !closed.get()) {
+-			asyncConnectionThread.execute(new Runnable() {
+-				public void run() {
+-					transportFailed(error);
+-					ServiceSupport.dispose(ActiveMQConnection.this.transport);
+-					brokerInfoReceived.countDown();
+-
+-					for (Iterator<TransportListener> iter = transportListeners
+-							.iterator(); iter.hasNext();) {
+-						TransportListener listener = iter.next();
+-						listener.onException(error);
+-					}
+-				}
+-			});
+-		}
+-	}
+-
+-    public void transportInterupted() {
+-        for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-            ActiveMQSession s = i.next();
+-            s.clearMessagesInProgress();
+-        }
+-        for (Iterator<TransportListener> iter = transportListeners.iterator(); iter.hasNext();) {
+-            TransportListener listener = iter.next();
+-            listener.transportInterupted();
+-        }
+-    }
+-
+-    public void transportResumed() {
+-        for (Iterator<TransportListener> iter = transportListeners.iterator(); iter.hasNext();) {
+-            TransportListener listener = iter.next();
+-            listener.transportResumed();
+-        }
+-        for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-            ActiveMQSession s = i.next();
+-            s.deliverAcks();
+-        }
+-    }
+-
+-    /**
+-     * Create the DestinationInfo object for the temporary destination.
+-     * 
+-     * @param topic - if its true topic, else queue.
+-     * @return DestinationInfo
+-     * @throws JMSException
+-     */
+-    protected ActiveMQTempDestination createTempDestination(boolean topic) throws JMSException {
+-
+-        // Check if Destination info is of temporary type.
+-        ActiveMQTempDestination dest;
+-        if (topic) {
+-            dest = new ActiveMQTempTopic(info.getConnectionId(), tempDestinationIdGenerator.getNextSequenceId());
+-        } else {
+-            dest = new ActiveMQTempQueue(info.getConnectionId(), tempDestinationIdGenerator.getNextSequenceId());
+-        }
+-
+-        DestinationInfo info = new DestinationInfo();
+-        info.setConnectionId(this.info.getConnectionId());
+-        info.setOperationType(DestinationInfo.ADD_OPERATION_TYPE);
+-        info.setDestination(dest);
+-        syncSendPacket(info);
+-
+-        dest.setConnection(this);
+-        activeTempDestinations.put(dest, dest);
+-        return dest;
+-    }
+-
+-    /**
+-     * @param destination
+-     * @throws JMSException
+-     */
+-    public void deleteTempDestination(ActiveMQTempDestination destination) throws JMSException {
+-
+-        checkClosedOrFailed();
+-
+-        for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-            ActiveMQSession s = i.next();
+-            if (s.isInUse(destination)) {
+-                throw new JMSException("A consumer is consuming from the temporary destination");
+-            }
+-        }
+-
+-        activeTempDestinations.remove(destination);
+-
+-        DestinationInfo info = new DestinationInfo();
+-        info.setConnectionId(this.info.getConnectionId());
+-        info.setOperationType(DestinationInfo.REMOVE_OPERATION_TYPE);
+-        info.setDestination(destination);
+-        info.setTimeout(0);
+-        syncSendPacket(info);
+-    }
+-
+-    public boolean isDeleted(ActiveMQDestination dest) {
+-
+-        // If we are not watching the advisories.. then
+-        // we will assume that the temp destination does exist.
+-        if (advisoryConsumer == null) {
+-            return false;
+-        }
+-
+-        return !activeTempDestinations.contains(dest);
+-    }
+-
+-    public boolean isCopyMessageOnSend() {
+-        return copyMessageOnSend;
+-    }
+-
+-    public LongSequenceGenerator getLocalTransactionIdGenerator() {
+-        return localTransactionIdGenerator;
+-    }
+-
+-    public boolean isUseCompression() {
+-        return useCompression;
+-    }
+-
+-    /**
+-     * Enables the use of compression of the message bodies
+-     */
+-    public void setUseCompression(boolean useCompression) {
+-        this.useCompression = useCompression;
+-    }
+-
+-    public void destroyDestination(ActiveMQDestination destination) throws JMSException {
+-
+-        checkClosedOrFailed();
+-        ensureConnectionInfoSent();
+-
+-        DestinationInfo info = new DestinationInfo();
+-        info.setConnectionId(this.info.getConnectionId());
+-        info.setOperationType(DestinationInfo.REMOVE_OPERATION_TYPE);
+-        info.setDestination(destination);
+-        info.setTimeout(0);
+-        syncSendPacket(info);
+-
+-    }
+-
+-    public boolean isDispatchAsync() {
+-        return dispatchAsync;
+-    }
+-
+-    /**
+-     * Enables or disables the default setting of whether or not consumers have
+-     * their messages <a
+-     * href="http://activemq.apache.org/consumer-dispatch-async.html">dispatched
+-     * synchronously or asynchronously by the broker</a>. For non-durable
+-     * topics for example we typically dispatch synchronously by default to
+-     * minimize context switches which boost performance. However sometimes its
+-     * better to go slower to ensure that a single blocked consumer socket does
+-     * not block delivery to other consumers.
+-     * 
+-     * @param asyncDispatch If true then consumers created on this connection
+-     *                will default to having their messages dispatched
+-     *                asynchronously. The default value is false.
+-     */
+-    public void setDispatchAsync(boolean asyncDispatch) {
+-        this.dispatchAsync = asyncDispatch;
+-    }
+-
+-    public boolean isObjectMessageSerializationDefered() {
+-        return objectMessageSerializationDefered;
+-    }
+-
+-    /**
+-     * When an object is set on an ObjectMessage, the JMS spec requires the
+-     * object to be serialized by that set method. Enabling this flag causes the
+-     * object to not get serialized. The object may subsequently get serialized
+-     * if the message needs to be sent over a socket or stored to disk.
+-     */
+-    public void setObjectMessageSerializationDefered(boolean objectMessageSerializationDefered) {
+-        this.objectMessageSerializationDefered = objectMessageSerializationDefered;
+-    }
+-
+-    public InputStream createInputStream(Destination dest) throws JMSException {
+-        return createInputStream(dest, null);
+-    }
+-
+-    public InputStream createInputStream(Destination dest, String messageSelector) throws JMSException {
+-        return createInputStream(dest, messageSelector, false);
+-    }
+-
+-    public InputStream createInputStream(Destination dest, String messageSelector, boolean noLocal) throws JMSException {
+-        return doCreateInputStream(dest, messageSelector, noLocal, null);
+-    }
+-
+-    public InputStream createDurableInputStream(Topic dest, String name) throws JMSException {
+-        return createInputStream(dest, null, false);
+-    }
+-
+-    public InputStream createDurableInputStream(Topic dest, String name, String messageSelector) throws JMSException {
+-        return createDurableInputStream(dest, name, messageSelector, false);
+-    }
+-
+-    public InputStream createDurableInputStream(Topic dest, String name, String messageSelector, boolean noLocal) throws JMSException {
+-        return doCreateInputStream(dest, messageSelector, noLocal, name);
+-    }
+-
+-    private InputStream doCreateInputStream(Destination dest, String messageSelector, boolean noLocal, String subName) throws JMSException {
+-        checkClosedOrFailed();
+-        ensureConnectionInfoSent();
+-        return new ActiveMQInputStream(this, createConsumerId(), ActiveMQDestination.transform(dest), messageSelector, noLocal, subName, prefetchPolicy.getInputStreamPrefetch());
+-    }
+-
+-    /**
+-     * Creates a persistent output stream; individual messages will be written
+-     * to disk/database by the broker
+-     */
+-    public OutputStream createOutputStream(Destination dest) throws JMSException {
+-        return createOutputStream(dest, null, ActiveMQMessage.DEFAULT_DELIVERY_MODE, ActiveMQMessage.DEFAULT_PRIORITY, ActiveMQMessage.DEFAULT_TIME_TO_LIVE);
+-    }
+-
+-    /**
+-     * Creates a non persistent output stream; messages will not be written to
+-     * disk
+-     */
+-    public OutputStream createNonPersistentOutputStream(Destination dest) throws JMSException {
+-        return createOutputStream(dest, null, DeliveryMode.NON_PERSISTENT, ActiveMQMessage.DEFAULT_PRIORITY, ActiveMQMessage.DEFAULT_TIME_TO_LIVE);
+-    }
+-
+-    /**
+-     * Creates an output stream allowing full control over the delivery mode,
+-     * the priority and time to live of the messages and the properties added to
+-     * messages on the stream.
+-     * 
+-     * @param streamProperties defines a map of key-value pairs where the keys
+-     *                are strings and the values are primitive values (numbers
+-     *                and strings) which are appended to the messages similarly
+-     *                to using the
+-     *                {@link javax.jms.Message#setObjectProperty(String, Object)}
+-     *                method
+-     */
+-    public OutputStream createOutputStream(Destination dest, Map<String, Object> streamProperties, int deliveryMode, int priority, long timeToLive) throws JMSException {
+-        checkClosedOrFailed();
+-        ensureConnectionInfoSent();
+-        return new ActiveMQOutputStream(this, createProducerId(), ActiveMQDestination.transform(dest), streamProperties, deliveryMode, priority, timeToLive);
+-    }
+-
+-    /**
+-     * Unsubscribes a durable subscription that has been created by a client.
+-     * <P>
+-     * This method deletes the state being maintained on behalf of the
+-     * subscriber by its provider.
+-     * <P>
+-     * It is erroneous for a client to delete a durable subscription while there
+-     * is an active <CODE>MessageConsumer </CODE> or
+-     * <CODE>TopicSubscriber</CODE> for the subscription, or while a consumed
+-     * message is part of a pending transaction or has not been acknowledged in
+-     * the session.
+-     * 
+-     * @param name the name used to identify this subscription
+-     * @throws JMSException if the session fails to unsubscribe to the durable
+-     *                 subscription due to some internal error.
+-     * @throws InvalidDestinationException if an invalid subscription name is
+-     *                 specified.
+-     * @since 1.1
+-     */
+-    public void unsubscribe(String name) throws JMSException {
+-        checkClosedOrFailed();
+-        RemoveSubscriptionInfo rsi = new RemoveSubscriptionInfo();
+-        rsi.setConnectionId(getConnectionInfo().getConnectionId());
+-        rsi.setSubscriptionName(name);
+-        rsi.setClientId(getConnectionInfo().getClientId());
+-        syncSendPacket(rsi);
+-    }
+-
+-    /**
+-     * Internal send method optimized: - It does not copy the message - It can
+-     * only handle ActiveMQ messages. - You can specify if the send is async or
+-     * sync - Does not allow you to send /w a transaction.
+-     */
+-    void send(ActiveMQDestination destination, ActiveMQMessage msg, MessageId messageId, int deliveryMode, int priority, long timeToLive, boolean async) throws JMSException {
+-        checkClosedOrFailed();
+-
+-        if (destination.isTemporary() && isDeleted(destination)) {
+-            throw new JMSException("Cannot publish to a deleted Destination: " + destination);
+-        }
+-
+-        msg.setJMSDestination(destination);
+-        msg.setJMSDeliveryMode(deliveryMode);
+-        long expiration = 0L;
+-
+-        if (!isDisableTimeStampsByDefault()) {
+-            long timeStamp = System.currentTimeMillis();
+-            msg.setJMSTimestamp(timeStamp);
+-            if (timeToLive > 0) {
+-                expiration = timeToLive + timeStamp;
+-            }
+-        }
+-
+-        msg.setJMSExpiration(expiration);
+-        msg.setJMSPriority(priority);
+-
+-        msg.setJMSRedelivered(false);
+-        msg.setMessageId(messageId);
+-
+-        msg.onSend();
+-
+-        msg.setProducerId(msg.getMessageId().getProducerId());
+-
+-        if (LOG.isDebugEnabled()) {
+-            LOG.debug("Sending message: " + msg);
+-        }
+-
+-        if (async) {
+-            asyncSendPacket(msg);
+-        } else {
+-            syncSendPacket(msg);
+-        }
+-
+-    }
+-
+-    public void addOutputStream(ActiveMQOutputStream stream) {
+-        outputStreams.add(stream);
+-    }
+-
+-    public void removeOutputStream(ActiveMQOutputStream stream) {
+-        outputStreams.remove(stream);
+-    }
+-
+-    public void addInputStream(ActiveMQInputStream stream) {
+-        inputStreams.add(stream);
+-    }
+-
+-    public void removeInputStream(ActiveMQInputStream stream) {
+-        inputStreams.remove(stream);
+-    }
+-
+-    protected void onControlCommand(ControlCommand command) {
+-        String text = command.getCommand();
+-        if (text != null) {
+-            if (text.equals("shutdown")) {
+-                LOG.info("JVM told to shutdown");
+-                System.exit(0);
+-            }
+-        }
+-    }
+-
+-    protected void onConnectionControl(ConnectionControl command) {
+-        if (command.isFaultTolerant()) {
+-            this.optimizeAcknowledge = false;
+-            for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-                ActiveMQSession s = i.next();
+-                s.setOptimizeAcknowledge(false);
+-            }
+-        }
+-    }
+-
+-    protected void onConsumerControl(ConsumerControl command) {
+-        if (command.isClose()) {
+-            for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-                ActiveMQSession s = i.next();
+-                s.close(command.getConsumerId());
+-            }
+-        } else {
+-            for (Iterator<ActiveMQSession> i = this.sessions.iterator(); i.hasNext();) {
+-                ActiveMQSession s = i.next();
+-                s.setPrefetchSize(command.getConsumerId(), command.getPrefetch());
+-            }
+-        }
+-    }
+-
+-    protected void transportFailed(IOException error) {
+-        transportFailed.set(true);
+-        if (firstFailureError == null) {
+-            firstFailureError = error;
+-        }
+-    }
+-
+-    /**
+-     * Should a JMS message be copied to a new JMS Message object as part of the
+-     * send() method in JMS. This is enabled by default to be compliant with the
+-     * JMS specification. You can disable it if you do not mutate JMS messages
+-     * after they are sent for a performance boost
+-     */
+-    public void setCopyMessageOnSend(boolean copyMessageOnSend) {
+-        this.copyMessageOnSend = copyMessageOnSend;
+-    }
+-
+-    public String toString() {
+-        return "ActiveMQConnection {id=" + info.getConnectionId() + ",clientId=" + info.getClientId() + ",started=" + started.get() + "}";
+-    }
+-
+-    protected BlobTransferPolicy createBlobTransferPolicy() {
+-        return new BlobTransferPolicy();
+-    }
+-
+-    public int getProtocolVersion() {
+-        return protocolVersion.get();
+-    }
+-
+-    public int getProducerWindowSize() {
+-        return producerWindowSize;
+-    }
+-
+-    public void setProducerWindowSize(int producerWindowSize) {
+-        this.producerWindowSize = producerWindowSize;
+-    }
+-
+-    protected void removeDispatcher(ActiveMQDispatcher dispatcher) {
+-        connectionAudit.removeDispatcher(dispatcher);
+-    }
+-
+-    protected boolean isDuplicate(ActiveMQDispatcher dispatcher, Message message) {
+-        return connectionAudit.isDuplicate(dispatcher, message);
+-    }
+-
+-    protected void rollbackDuplicate(ActiveMQDispatcher dispatcher, Message message) {
+-        connectionAudit.rollbackDuplicate(dispatcher, message);
+-    }
+-}
++     *

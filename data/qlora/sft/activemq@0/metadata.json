@@ -1,0 +1,36 @@
+{
+  "project_release": "activemq@0",
+  "input_jsonl": "data/qlora/raw/activemq@0_historical_diffs.jsonl",
+  "split_strategy": "time",
+  "counts": {
+    "total": 4001,
+    "train": 3200,
+    "val": 400,
+    "test": 401
+  },
+  "avg_changed_lines": 28.05723569107723,
+  "metric_frequency": {
+    "avglinecomment": 3799,
+    "avglineblank": 3795,
+    "countclasscoupled": 1453,
+    "maxcyclomatic": 673,
+    "countdeclinstancevariable": 654,
+    "countdeclmethodprotected": 304,
+    "countinput_max": 233,
+    "countdeclmethoddefault": 191,
+    "countclassbase": 111,
+    "countdeclmethodprivate": 107,
+    "countdeclclassvariable": 96,
+    "countdeclclassmethod": 63,
+    "countinput_min": 55,
+    "maxinheritancetree": 52,
+    "countpath_min": 44,
+    "countdeclclass": 37,
+    "countoutput_min": 24
+  },
+  "output_files": {
+    "train": "data/qlora/sft/activemq@0/train.jsonl",
+    "val": "data/qlora/sft/activemq@0/val.jsonl",
+    "test": "data/qlora/sft/activemq@0/test.jsonl"
+  }
+}

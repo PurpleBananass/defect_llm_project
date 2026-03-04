@@ -1,0 +1,18 @@
+{
+  "commits_seen": 3085,
+  "commits_with_parent": 3084,
+  "file_candidates": 5538,
+  "records_written": 5193,
+  "skipped_non_modified": 0,
+  "skipped_test_file": 0,
+  "skipped_large_file": 0,
+  "skipped_no_diff": 345,
+  "skipped_metric_static": 0,
+  "skipped_decode_error": 0,
+  "project_release": "activemq@0",
+  "repo_root": "/home/joonwoo/Desktop/deflip_llm_project/repos/activemq",
+  "until_ref": "activemq-5.1.0",
+  "since_ref": "",
+  "out_jsonl": "data/qlora/raw/activemq@0_historical_diffs.jsonl",
+  "record_count": 5193
+}
